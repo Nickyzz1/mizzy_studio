@@ -1,132 +1,51 @@
-export type ProjectStatus =
-  | 'raw_waiting'
-  | 'cutting'
-  | 'finishing'
-  | 'review'
-  | 'approved'
-  | 'delivered';
+export type StageId = 'backlog' | 'desenvolvimento' | 'testes' | 'concluido';
 
-export type PaymentStatus = 'pending' | 'deposit_50' | 'paid' | 'overdue';
+export type SubtaskLane = 'todo' | 'doing' | 'done';
 
-export type VideoFormat =
-  | '9:16 (Vertical / Reels / TikTok)'
-  | '16:9 (Horizontal / YouTube)'
-  | '16:9 & 9:16 (VSL / Anúncios)'
-  | '1:1 / 4:5 (Quadrado / Feed)';
+export type ViewId = 'all' | 'by-owner' | 'history' | 'settings';
 
-export interface ProjectTask {
+export type SettingsTabId = 'templates' | 'clients' | 'categories' | 'owners';
+
+export interface Owner {
   id: string;
-  label: string;
-  done: boolean;
+  name: string;
+  role: string;
 }
 
-export interface TimecodeNote {
+export interface Subtask {
+  id: number;
+  text: string;
+  lane: SubtaskLane;
+}
+
+export interface ServiceTemplate {
   id: string;
-  timecode: string; 
-  version: 'V1' | 'V2' | 'V3' | 'Final';
-  comment: string;
-  resolved: boolean;
+  name: string;
+  category: string;
+  defaultValue: number;
+  defaultCost: number | null;
+  defaultTasks: string[];
 }
 
 export interface Project {
   id: string;
-  code: string; 
   title: string;
-  clientId: string;
-  clientName: string;
-  status: ProjectStatus | string;
-  format: VideoFormat;
-  mediaType?: string; 
-  resolution: string; 
-  startDate: string;    
-  deliveryDate: string; 
-  paymentDate: string;  
-  price: number;
-  amountPaid: number;
-  paymentStatus: PaymentStatus;
-  revisionCount: number;
-  maxRevisions: number;
-  localFolderPath: string;
-  foldersCreated: boolean;
-  driveUrl: string;
-  trackedSeconds: number;
-  tasks: ProjectTask[];
-  notes: TimecodeNote[];
-  briefing: string;
+  client: string;
+  category: string;
+  stage: StageId;
+  value: number;
+  cost: number | null;
+  assignee: string;
+  archived: boolean;
   createdAt: string;
-  archived?: boolean; 
-  deletedAt?: string; 
+  archivedAt?: string;
+  durationDays: number | null;
+  description: string;
+  subtasks: Subtask[];
 }
 
-export interface ProjectLane {
-  id: string;
+export interface KanbanColumn {
+  id: StageId;
   title: string;
-  color?: string;
-}
-
-export interface VideoLane {
-  id: string;
-  title: string;
-  color?: string;
-}
-
-export interface IndexedVideo {
-  id: string;
-  projectId: string;
-  projectTitle: string;
-  clientId: string;
-  clientName: string;
-  title: string;
-  version: 'V1' | 'V2' | 'V3' | 'Final';
-  category: string; 
-  format: string;
-  resolution: string;
-  duration: string;
-  fileSize: string;
-  localFilePath: string;
-  exportedAt: string;
-  laneId: string; 
-}
-
-export interface Client {
-  id: string;
-  name: string;
-  companyOrChannel: string;
-  whatsapp: string;
-  email: string;
-  driveFolder: string;
-  notes: string;
-}
-
-export interface CalendarEvent {
-  id: string;
-  title: string;
-  date: string; 
-  type: 'production' | 'delivery' | 'payment' | 'custom';
-  projectId?: string;
-  notes?: string;
-}
-
-export interface StudioSettings {
-  studioName: string;
-  ownerName: string;
-  pixKey: string;
-  whatsapp: string;
-  defaultBaseFolder: string;
-  defaultTasks: string[];
-  mediaTypes: string[];
-  projectLanes: ProjectLane[];
-  videoLanes: VideoLane[];
-  showCountdownInOverview: boolean;
-  motivationalQuote?: string;
-}
-
-export interface StudioDatabase {
-  projects: Project[];
-  archivedProjects: Project[];
-  trashedProjects: Project[];
-  videos: IndexedVideo[];
-  clients: Client[];
-  customEvents: CalendarEvent[];
-  settings: StudioSettings;
+  dot: string;
 }

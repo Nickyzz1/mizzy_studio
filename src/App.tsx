@@ -1,5 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { KanbanBoard } from './components/KanbanBoard';
+import { NewProjectModal } from './components/NewProjectModal';
+import { ProjectDetailsModal } from './components/ProjectDetailsModal';
 import { Sidebar } from './components/Sidebar';
 import { TopBar } from './components/TopBar';
 import {
@@ -10,8 +12,8 @@ import {
   DEFAULT_TEMPLATES,
   STORAGE_KEYS,
 } from './data/initialData';
-import { Owner, Project, ServiceTemplate, StageId, ViewId } from './types';
-import { loadStorage, saveStorage } from './utils/format';
+import { Owner, Project, ServiceTemplate, StageId, Subtask, ViewId } from './types';
+import { calcProjectDuration, loadStorage, saveStorage } from './utils/format';
 
 export default function App() {
   const [projects, setProjects] = useState<Project[]>(() =>
@@ -36,6 +38,8 @@ export default function App() {
   const [ownerFilter, setOwnerFilter] = useState(() =>
     DEFAULT_OWNERS[0] ? DEFAULT_OWNERS[0].id : 'ALL'
   );
+  const [activeProjectId, setActiveProjectId] = useState<string | null>(null);
+  const [isNewModalOpen, setIsNewModalOpen] = useState(false);
 
   useEffect(() => {
     saveStorage(STORAGE_KEYS.PROJECTS, projects);
@@ -56,6 +60,17 @@ export default function App() {
   useEffect(() => {
     saveStorage(STORAGE_KEYS.TEMPLATES, templates);
   }, [templates]);
+
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setActiveProjectId(null);
+        setIsNewModalOpen(false);
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, []);
 
   const activeProjects = useMemo(
     () => projects.filter((p) => !p.archived),
@@ -98,10 +113,54 @@ export default function App() {
     });
   }, [activeProjects, currentView, ownerFilter, categoryFilter, search]);
 
+  const activeProject = useMemo(
+    () => projects.find((p) => p.id === activeProjectId) || null,
+    [projects, activeProjectId]
+  );
+
   const handleMoveProject = (projectId: string, stage: StageId) => {
     setProjects((prev) =>
       prev.map((p) => (p.id === projectId && p.stage !== stage ? { ...p, stage } : p))
     );
+  };
+
+  const handleCreateProject = (project: Project) => {
+    setProjects((prev) => [project, ...prev]);
+    if (currentView !== 'all' && currentView !== 'by-owner') {
+      setCurrentView('all');
+    }
+  };
+
+  const handleSaveProject = (updated: Project) => {
+    setProjects((prev) => prev.map((p) => (p.id === updated.id ? updated : p)));
+  };
+
+  const handleUpdateSubtasks = (projectId: string, subtasks: Subtask[]) => {
+    setProjects((prev) =>
+      prev.map((p) => (p.id === projectId ? { ...p, subtasks } : p))
+    );
+  };
+
+  const handleToggleArchive = (projectId: string) => {
+    setProjects((prev) =>
+      prev.map((p) => {
+        if (p.id !== projectId) return p;
+        const nextArchived = !p.archived;
+        if (nextArchived) {
+          return {
+            ...p,
+            archived: true,
+            archivedAt: new Date().toISOString().split('T')[0],
+            durationDays: p.durationDays || calcProjectDuration(p),
+          };
+        }
+        return { ...p, archived: false };
+      })
+    );
+  };
+
+  const handleDeleteProject = (projectId: string) => {
+    setProjects((prev) => prev.filter((p) => p.id !== projectId));
   };
 
   return (
@@ -126,6 +185,7 @@ export default function App() {
           onSearchChange={setSearch}
           categoryFilter={categoryFilter}
           onCategoryFilterChange={setCategoryFilter}
+          onNewProjectClick={() => setIsNewModalOpen(true)}
         />
 
         {(currentView === 'all' || currentView === 'by-owner') && (
@@ -133,6 +193,7 @@ export default function App() {
             projects={filteredKanbanProjects}
             owners={owners}
             onMoveProject={handleMoveProject}
+            onSelectProject={setActiveProjectId}
           />
         )}
 
@@ -152,6 +213,29 @@ export default function App() {
           </div>
         )}
       </main>
+
+      <ProjectDetailsModal
+        project={activeProject}
+        clients={clients}
+        categories={categories}
+        owners={owners}
+        onClose={() => setActiveProjectId(null)}
+        onSaveProject={handleSaveProject}
+        onUpdateSubtasks={handleUpdateSubtasks}
+        onToggleArchive={handleToggleArchive}
+        onDeleteProject={handleDeleteProject}
+      />
+
+      <NewProjectModal
+        isOpen={isNewModalOpen}
+        onClose={() => setIsNewModalOpen(false)}
+        clients={clients}
+        categories={categories}
+        owners={owners}
+        templates={templates}
+        existingProjects={projects}
+        onCreateProject={handleCreateProject}
+      />
     </div>
   );
 }
